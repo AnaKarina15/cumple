@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Expediente Clasificado</title>
+    <style>
+        body { 
+            margin: 0; 
+            background: black; 
+            overflow: hidden; 
+            color: white; 
+            font-family: 'Courier New', Courier, monospace; 
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+        
+        #pantalla-matrix {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            transition: opacity 0.2s, transform 0.1s; 
+        }
+        
+        .glitch-out {
+            animation: glitch-pantalla 0.5s infinite alternate;
+            opacity: 0 !important;
+        }
+
+        @keyframes glitch-pantalla {
+            0% { transform: translate(0) skew(0deg); filter: hue-rotate(0deg); }
+            20% { transform: translate(-5px, 5px) skew(-10deg); filter: hue-rotate(90deg); }
+            40% { transform: translate(5px, -5px) skew(10deg); filter: invert(1); }
+            60% { transform: translate(-10px, 0) skew(-5deg); filter: hue-rotate(180deg); }
+            80% { transform: translate(10px, 0) skew(5deg); filter: invert(0.8); }
+            100% { transform: translate(0) skew(0deg); filter: hue-rotate(0deg); }
+        }
+        
+        canvas { display: block; }
+        
+        .texto-centro {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 4rem;
+            font-weight: bold;
+            color: #ff0033;
+            text-shadow: 0 0 15px #ff0033, 0 0 30px #ff0000;
+            opacity: 0;
+            text-align: center;
+            animation: aparecer 3s forwards;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        @keyframes aparecer {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.8); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+            100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+        }
+
+        #pantalla-foto {
+            display: none; 
+            position: absolute;
+            z-index: 10;
+            text-align: center;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .explosion-entrada {
+            animation: entrada-brusca 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+        }
+
+        @keyframes entrada-brusca {
+            0% { transform: scale(0.1) rotate(45deg); opacity: 0; filter: brightness(3); }
+            50% { transform: scale(1.2) rotate(-10deg); opacity: 1; filter: brightness(1.5); }
+            70% { transform: scale(0.9) rotate(5deg); filter: brightness(1); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        /* Le quitamos el temblor, ahora la foto se queda quieta y épica */
+        #pantalla-foto img {
+            max-width: 70vw;
+            max-height: 55vh;
+            border: 8px solid #ff0033;
+            box-shadow: 0 0 30px #ff0033, inset 0 0 20px #ff0033;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        
+        /* Nuevo estilo para el mensaje de mejor amigo */
+        .caja-mensaje {
+            background-color: rgba(255, 0, 51, 0.1);
+            border: 2px solid #ff0033;
+            padding: 15px 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 15px #ff0033;
+            animation: latido 2s infinite;
+        }
+
+        @keyframes latido {
+            0% { box-shadow: 0 0 15px #ff0033; }
+            50% { box-shadow: 0 0 30px #ff0033, inset 0 0 10px #ff0033; }
+            100% { box-shadow: 0 0 15px #ff0033; }
+        }
+
+        .titulo-foto {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: #ff0033;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin: 0 0 10px 0;
+            text-shadow: 0 0 5px #ff0033;
+        }
+
+        .subtitulo-foto {
+            font-size: 1.5rem;
+            color: white;
+            margin: 0;
+            font-weight: bold;
+        }
+
+        #flash {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: white;
+            z-index: 20;
+            opacity: 0;
+            pointer-events: none;
+            display: none;
+        }
+
+        .destello-activo {
+            display: block !important;
+            animation: flash-anim 0.3s ease-out;
+        }
+
+        @keyframes flash-anim {
+            0% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="flash"></div>
+
+    <div id="pantalla-matrix">
+        <canvas id="matrixCanvas"></canvas>
+        <div class="texto-centro">
+            ERROR 404...<br><br>
+            MADUREZ NO ENCONTRADA
+        </div>
+    </div>
+
+    <div id="pantalla-foto">
+        <img src="carlos.jpeg" alt="El cumpleañero"> 
+        
+        <div class="caja-mensaje">
+            <h1 class="titulo-foto">AMENAZA: MEJOR AMIGO</h1>
+            <p class="subtitulo-foto">¡Feliz cumpleaños! Ya estás viejo. 💀🎉</p>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const letras = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ1234567890!@#$%^&*()'.split('');
+        const fontSize = 20;
+        const columnas = canvas.width / fontSize;
+        const gotas = [];
+
+        for (let x = 0; x < columnas; x++) gotas[x] = 1;
+
+        function dibujarMatrix() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            ctx.fillStyle = '#ff0033'; 
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < gotas.length; i++) {
+                const texto = letras[Math.floor(Math.random() * letras.length)];
+                ctx.fillText(texto, i * fontSize, gotas[i] * fontSize);
+                
+                if (gotas[i] * fontSize > canvas.height && Math.random() > 0.95) {
+                    gotas[i] = 0;
+                }
+                gotas[i]++;
+            }
+        }
+        const intervaloMatrix = setInterval(dibujarMatrix, 30);
+
+        setTimeout(() => {
+            const matrixDiv = document.getElementById('pantalla-matrix');
+            const fotoDiv = document.getElementById('pantalla-foto');
+            const flashDiv = document.getElementById('flash');
+
+            matrixDiv.classList.add('glitch-out');
+
+            setTimeout(() => {
+                clearInterval(intervaloMatrix); 
+                matrixDiv.style.display = 'none'; 
+                
+                flashDiv.classList.add('destello-activo');
+
+                fotoDiv.style.display = 'flex';
+                fotoDiv.classList.add('explosion-entrada');
+                
+            }, 600); 
+
+        }, 4500); 
+    </script>
+</body>
+</html>
